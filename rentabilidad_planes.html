@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rentabilidad por Plan — Alianzas Empresariales</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F2ED; --surface: #FDFCFA; --border: #E0DAD0;
+    --text: #1A1714; --muted: #7A7067;
+    --green: #2D5016; --green-light: #EAF3DE;
+    --blue: #1A3A5C;  --blue-light: #E6F0FA;
+    --amber: #7A4A00; --amber-light: #FFF3D6;
+    --red: #7A1A1A;   --red-light: #FDEAEA;
+    --gold: #C9A84C;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+
+  .header { background: var(--text); color: var(--bg); padding: 44px 48px 36px; position: relative; overflow: hidden; }
+  .header::before { content:''; position:absolute; top:-80px; right:-80px; width:320px; height:320px; border-radius:50%; background:rgba(255,255,255,0.03); }
+  .header-label { font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.12em; color:rgba(245,242,237,0.45); text-transform:uppercase; margin-bottom:12px; }
+  .header h1 { font-family:'DM Serif Display',serif; font-size:38px; font-weight:400; line-height:1.1; margin-bottom:8px; }
+  .header-sub { font-size:13px; color:rgba(245,242,237,0.55); font-weight:300; line-height:1.6; }
+  .header-pills { display:flex; gap:8px; margin-top:20px; flex-wrap:wrap; }
+  .header-pill { font-size:11px; padding:4px 12px; border-radius:20px; border:1px solid rgba(255,255,255,0.13); color:rgba(245,242,237,0.65); font-family:'DM Mono',monospace; }
+
+  .model-box { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:var(--radius); padding:16px 20px; margin-top:20px; }
+  .model-box-title { font-size:11px; font-family:'DM Mono',monospace; color:rgba(245,242,237,0.45); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; }
+  .model-row { display:flex; gap:24px; flex-wrap:wrap; }
+  .model-item { font-size:12px; color:rgba(245,242,237,0.7); }
+  .model-item strong { color:var(--gold); font-weight:500; }
+
+  .tabs { background:var(--surface); border-bottom:1px solid var(--border); padding:0 48px; display:flex; overflow-x:auto; }
+  .tab { padding:15px 22px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:color 0.2s,border-color 0.2s; white-space:nowrap; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--text); border-bottom-color:var(--text); }
+
+  .main { padding:32px 48px; max-width:1060px; }
+  .plan-section { display:none; }
+  .plan-section.active { display:block; }
+  .section-label { font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.1em; color:var(--muted); text-transform:uppercase; margin-bottom:16px; }
+
+  .plan-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:14px; overflow:hidden; }
+  .plan-top { display:grid; grid-template-columns:1fr auto; align-items:start; gap:20px; padding:20px 24px 16px; border-bottom:1px solid var(--border); }
+  .plan-badge { display:inline-block; font-size:10px; font-family:'DM Mono',monospace; letter-spacing:0.08em; text-transform:uppercase; padding:3px 10px; border-radius:20px; margin-bottom:7px; }
+  .badge-on  { background:var(--green-light); color:var(--green); }
+  .badge-pre { background:var(--blue-light);  color:var(--blue);  }
+  .badge-fos { background:var(--amber-light); color:var(--amber); }
+  .plan-title { font-family:'DM Serif Display',serif; font-size:20px; font-weight:400; margin-bottom:3px; }
+  .plan-desc  { font-size:12px; color:var(--muted); font-weight:300; line-height:1.5; }
+  .plan-profit-box { text-align:right; }
+  .plan-profit-label { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; margin-bottom:3px; }
+  .plan-profit-amount { font-family:'DM Serif Display',serif; font-size:32px; line-height:1; }
+  .plan-profit-pct { font-size:12px; font-family:'DM Mono',monospace; margin-top:3px; }
+
+  .plan-body { padding:16px 24px; }
+
+  /* WATERFALL de pasos */
+  .waterfall { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .wf-row { display:grid; grid-template-columns:180px 1fr auto; align-items:center; gap:12px; }
+  .wf-label { font-size:11px; color:var(--muted); }
+  .wf-bar-wrap { height:24px; background:var(--bg); border-radius:4px; overflow:hidden; position:relative; }
+  .wf-bar { height:100%; border-radius:4px; display:flex; align-items:center; padding:0 8px; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; color:white; white-space:nowrap; }
+  .wf-val { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; min-width:70px; text-align:right; }
+
+  .wf-divider { border:none; border-top:1px dashed var(--border); margin:4px 0; }
+
+  .result-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .result-box { border-radius:var(--radius-sm); padding:12px 14px; }
+  .result-label { font-size:10px; color:var(--muted); margin-bottom:4px; }
+  .result-val { font-family:'DM Mono',monospace; font-size:16px; font-weight:500; }
+
+  .bar-wrap { display:flex; align-items:center; gap:12px; }
+  .bar-lbl { font-size:11px; color:var(--muted); min-width:76px; }
+  .bar-track { flex:1; height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:3px; }
+  .bar-val { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; min-width:44px; text-align:right; }
+
+  /* RANKING */
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; }
+  .kpi-label { font-size:11px; color:var(--muted); margin-bottom:5px; }
+  .kpi-val { font-family:'DM Serif Display',serif; font-size:28px; }
+  .kpi-sub { font-size:11px; color:var(--muted); margin-top:3px; font-family:'DM Mono',monospace; }
+
+  .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:22px 24px; margin-bottom:16px; }
+  .chart-title { font-size:13px; font-weight:500; margin-bottom:16px; }
+  .rrow { display:flex; align-items:center; gap:12px; margin-bottom:9px; }
+  .rrow:last-child { margin-bottom:0; }
+  .rname { font-size:12px; min-width:148px; }
+  .rtrack { flex:1; height:26px; background:var(--bg); border-radius:6px; overflow:hidden; }
+  .rfill { height:100%; border-radius:6px; display:flex; align-items:center; padding-left:10px; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; color:white; }
+  .rpesos { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); min-width:60px; text-align:right; }
+
+  .insight { background:var(--text); color:var(--bg); border-radius:var(--radius); padding:22px 26px; }
+  .insight h3 { font-family:'DM Serif Display',serif; font-size:17px; font-weight:400; margin-bottom:10px; color:var(--gold); }
+  .insight p { font-size:13px; color:rgba(245,242,237,0.72); line-height:1.7; font-weight:300; }
+  .insight p+p { margin-top:8px; }
+
+  .footer { border-top:1px solid var(--border); padding:16px 48px; display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-family:'DM Mono',monospace; flex-wrap:wrap; gap:6px; }
+
+  @media(max-width:760px){
+    .header,.tabs,.main,.footer{padding-left:18px;padding-right:18px;}
+    .plan-top{grid-template-columns:1fr;}
+    .plan-profit-box{text-align:left;}
+    .kpis{grid-template-columns:1fr;}
+    .wf-row{grid-template-columns:120px 1fr auto;}
+    .result-row{grid-template-columns:1fr 1fr;}
+    .header h1{font-size:28px;}
+    .rname{min-width:110px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Análisis financiero · Alianzas empresariales</div>
+  <h1>Rentabilidad<br>por Plan</h1>
+  <div class="header-sub">Ganancia neta real por sesión — con IVA (10%), IRAE (25%) y comisión MP promedio real</div>
+  <div class="header-pills">
+    <span class="header-pill">Online $1.600 · Psic $900</span>
+    <span class="header-pill">Presencial $1.850 · Psic $1.100</span>
+    <span class="header-pill">IRAE 25%</span>
+    <span class="header-pill">IVA 10%</span>
+    <span class="header-pill">MP $1.600 prom $54 · MP $1.850 prom $62</span>
+  </div>
+  <div class="model-box">
+    <div class="model-box-title">Modelo de cálculo</div>
+    <div class="model-row">
+      <div class="model-item"><strong>Neto empresa</strong> = pago empresa ÷ 1,1 (IVA)</div>
+      <div class="model-item"><strong>Neto paciente</strong> = pago paciente ÷ 1,1 (IVA)</div>
+      <div class="model-item"><strong>Psic s/IVA</strong> = pago psic ÷ 1,1</div>
+      <div class="model-item"><strong>Base IRAE</strong> = venta s/IVA − psic s/IVA − comisión MP</div>
+      <div class="model-item"><strong>IRAE</strong> = base × 25%</div>
+      <div class="model-item"><strong>Ganancia</strong> = venta s/IVA − psic s/IVA − MP − IRAE</div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('on',this)">Online ($1.600)</div>
+  <div class="tab" onclick="showTab('pre',this)">Presencial ($1.850)</div>
+  <div class="tab" onclick="showTab('fos',this)">Fosmetal</div>
+  <div class="tab" onclick="showTab('rank',this)">Ranking comparativo</div>
+</div>
+
+<div class="main">
+
+<!-- ═══ ONLINE ═══ -->
+<div class="plan-section active" id="tab-on">
+  <div class="section-label">Planes online · sesión $1.600 · psicólogo $900 · MP promedio $54</div>
+
+  <!-- 35% ON — más ganancia en $ -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-on">Online · mayor ganancia en $</div>
+        <div class="plan-title">Plan 35% descuento</div>
+        <div class="plan-desc">Paciente paga $1.040 (35% desc) · Empresa paga $560 sin descuento · MP promedio $54</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--green)">$436,77</div>
+        <div class="plan-profit-pct" style="color:var(--green)">30,03% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:35%; background:#4A8C28">+$509,09</div></div>
+          <div class="wf-val" style="color:var(--green)">+$509,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Neto paciente (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:65%; background:#3D7820">+$945,45</div></div>
+          <div class="wf-val" style="color:var(--green)">+$945,45</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#2D5016">$1.454,55</div></div>
+          <div class="wf-val">$1.454,55</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:56%; background:#A32D2D">−$818,18</div></div>
+          <div class="wf-val" style="color:var(--red)">−$818,18</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:4%; background:#C04040">−$54,00</div></div>
+          <div class="wf-val" style="color:var(--red)">−$54,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $582)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:10%; background:#7A1A1A">−$145,59</div></div>
+          <div class="wf-val" style="color:var(--red)">−$145,59</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--green-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--green)">$436,77</div></div>
+        <div class="result-box" style="background:var(--green-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--green)">30,03%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$145,59</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:80%; background:var(--green)"></div></div>
+        <div class="bar-val" style="color:var(--green)">30,03%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 50% ON — mejor % -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-on">Online · mejor rentabilidad %</div>
+        <div class="plan-title">Plan 50%</div>
+        <div class="plan-desc">Paciente paga $800 (50%) · Empresa paga $760 con 5% desc · MP promedio $54</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--green)">$409,50</div>
+        <div class="plan-profit-pct" style="color:var(--green)">28,87% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:49%; background:#4A8C28">+$690,91</div></div>
+          <div class="wf-val" style="color:var(--green)">+$690,91</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Neto paciente (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:51%; background:#3D7820">+$727,27</div></div>
+          <div class="wf-val" style="color:var(--green)">+$727,27</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#2D5016">$1.418,18</div></div>
+          <div class="wf-val">$1.418,18</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:57.7%; background:#A32D2D">−$818,18</div></div>
+          <div class="wf-val" style="color:var(--red)">−$818,18</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:3.8%; background:#C04040">−$54,00</div></div>
+          <div class="wf-val" style="color:var(--red)">−$54,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $546)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:9.6%; background:#7A1A1A">−$136,50</div></div>
+          <div class="wf-val" style="color:var(--red)">−$136,50</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--green-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--green)">$409,50</div></div>
+        <div class="result-box" style="background:var(--green-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--green)">28,87%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$136,50</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:77%; background:var(--green)"></div></div>
+        <div class="bar-val" style="color:var(--green)">28,87%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 100% ON -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-on">Online</div>
+        <div class="plan-title">Plan 100%</div>
+        <div class="plan-desc">Empresa paga $1.440 con 10% desc · Paciente no paga · Sin comisión MP</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--amber)">$368,18</div>
+        <div class="plan-profit-pct" style="color:var(--amber)">28,12% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#4A8C28">+$1.309,09</div></div>
+          <div class="wf-val" style="color:var(--green)">+$1.309,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Paciente paga</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:0%; background:#3D7820"></div></div>
+          <div class="wf-val" style="color:var(--muted)">$0</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#2D5016">$1.309,09</div></div>
+          <div class="wf-val">$1.309,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:62.5%; background:#A32D2D">−$818,18</div></div>
+          <div class="wf-val" style="color:var(--red)">−$818,18</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:0%; background:#C04040"></div></div>
+          <div class="wf-val" style="color:var(--muted)">$0</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $491)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:9.4%; background:#7A1A1A">−$122,73</div></div>
+          <div class="wf-val" style="color:var(--red)">−$122,73</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--amber-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--amber)">$368,18</div></div>
+        <div class="result-box" style="background:var(--amber-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--amber)">28,12%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$122,73</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:75%; background:#C9A84C"></div></div>
+        <div class="bar-val" style="color:var(--amber)">28,12%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PRESENCIAL ═══ -->
+<div class="plan-section" id="tab-pre">
+  <div class="section-label">Planes presenciales · sesión $1.850 · psicólogo $1.100 · MP promedio $62</div>
+
+  <!-- 35% PRE — más ganancia en $ -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-pre">Presencial · mayor ganancia en $</div>
+        <div class="plan-title">Plan 35% descuento</div>
+        <div class="plan-desc">Paciente paga $1.202 (35% desc) · Empresa paga $648 sin descuento · MP promedio $62</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--blue)">$465,19</div>
+        <div class="plan-profit-pct" style="color:var(--blue)">27,66% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:35%; background:#2A547A">+$589,09</div></div>
+          <div class="wf-val" style="color:var(--blue)">+$589,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Neto paciente (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:65%; background:#1A3A5C">+$1.092,73</div></div>
+          <div class="wf-val" style="color:var(--blue)">+$1.092,73</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#1A3A5C">$1.681,82</div></div>
+          <div class="wf-val">$1.681,82</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:59.5%; background:#A32D2D">−$1.000,00</div></div>
+          <div class="wf-val" style="color:var(--red)">−$1.000,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:3.7%; background:#C04040">−$61,57</div></div>
+          <div class="wf-val" style="color:var(--red)">−$61,57</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $620)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:9.2%; background:#7A1A1A">−$155,06</div></div>
+          <div class="wf-val" style="color:var(--red)">−$155,06</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--blue-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--blue)">$465,19</div></div>
+        <div class="result-box" style="background:var(--blue-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--blue)">27,66%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$155,06</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:74%; background:var(--blue)"></div></div>
+        <div class="bar-val" style="color:var(--blue)">27,66%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 50% PRE -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-pre">Presencial</div>
+        <div class="plan-title">Plan 50%</div>
+        <div class="plan-desc">Paciente paga $925 (50%) · Empresa paga $879 con 5% desc · MP promedio $62</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--blue)">$433,82</div>
+        <div class="plan-profit-pct" style="color:var(--blue)">26,45% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:48.7%; background:#2A547A">+$799,09</div></div>
+          <div class="wf-val" style="color:var(--blue)">+$799,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Neto paciente (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:51.3%; background:#1A3A5C">+$840,91</div></div>
+          <div class="wf-val" style="color:var(--blue)">+$840,91</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#1A3A5C">$1.640,00</div></div>
+          <div class="wf-val">$1.640,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:61%; background:#A32D2D">−$1.000,00</div></div>
+          <div class="wf-val" style="color:var(--red)">−$1.000,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:3.8%; background:#C04040">−$61,57</div></div>
+          <div class="wf-val" style="color:var(--red)">−$61,57</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $578)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:8.8%; background:#7A1A1A">−$144,61</div></div>
+          <div class="wf-val" style="color:var(--red)">−$144,61</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--blue-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--blue)">$433,82</div></div>
+        <div class="result-box" style="background:var(--blue-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--blue)">26,45%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$144,61</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:70.5%; background:var(--blue)"></div></div>
+        <div class="bar-val" style="color:var(--blue)">26,45%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 100% PRE -->
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-pre">Presencial · menos rentable</div>
+        <div class="plan-title">Plan 100%</div>
+        <div class="plan-desc">Empresa paga $1.665 con 10% desc · Paciente no paga · Sin comisión MP</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--red)">$385,23</div>
+        <div class="plan-profit-pct" style="color:var(--red)">25,45% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#2A547A">+$1.513,64</div></div>
+          <div class="wf-val" style="color:var(--blue)">+$1.513,64</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Paciente paga</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:0%; background:#1A3A5C"></div></div>
+          <div class="wf-val" style="color:var(--muted)">$0</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#1A3A5C">$1.513,64</div></div>
+          <div class="wf-val">$1.513,64</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:66%; background:#A32D2D">−$1.000,00</div></div>
+          <div class="wf-val" style="color:var(--red)">−$1.000,00</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:0%; background:#C04040"></div></div>
+          <div class="wf-val" style="color:var(--muted)">$0</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $514)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:8.5%; background:#7A1A1A">−$128,41</div></div>
+          <div class="wf-val" style="color:var(--red)">−$128,41</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--red-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--red)">$385,23</div></div>
+        <div class="result-box" style="background:var(--red-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--red)">25,45%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$128,41</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:68%; background:var(--red)"></div></div>
+        <div class="bar-val" style="color:var(--red)">25,45%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FOSMETAL ═══ -->
+<div class="plan-section" id="tab-fos">
+  <div class="section-label">Fosmetal · tarifa única · psicólogo promedio $1.000 · MP promedio $58</div>
+  <div class="plan-card">
+    <div class="plan-top">
+      <div>
+        <div class="plan-badge badge-fos">Tarifa única · online y presencial</div>
+        <div class="plan-title">Fosmetal</div>
+        <div class="plan-desc">Empresa paga $1.132 · Paciente paga $609 · Misma tarifa independiente de la modalidad</div>
+      </div>
+      <div class="plan-profit-box">
+        <div class="plan-profit-label">GANANCIA NETA / SESIÓN</div>
+        <div class="plan-profit-amount" style="color:var(--amber)">$461,89</div>
+        <div class="plan-profit-pct" style="color:var(--amber)">29,18% rentabilidad</div>
+      </div>
+    </div>
+    <div class="plan-body">
+      <div class="waterfall">
+        <div class="wf-row">
+          <div class="wf-label">Neto empresa (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:65%; background:#B08020">+$1.029,09</div></div>
+          <div class="wf-val" style="color:var(--amber)">+$1.029,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Neto paciente (÷1,1)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:35%; background:#C9A84C">+$553,64</div></div>
+          <div class="wf-val" style="color:var(--amber)">+$553,64</div>
+        </div>
+        <hr class="wf-divider">
+        <div class="wf-row">
+          <div class="wf-label">Venta total sin IVA</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:100%; background:#7A4A00">$1.582,73</div></div>
+          <div class="wf-val">$1.582,73</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Psicólogo sin IVA (prom)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:57.4%; background:#A32D2D">−$909,09</div></div>
+          <div class="wf-val" style="color:var(--red)">−$909,09</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">Comisión MP (prom)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:3.6%; background:#C04040">−$57,78</div></div>
+          <div class="wf-val" style="color:var(--red)">−$57,78</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">IRAE 25% (base $616)</div>
+          <div class="wf-bar-wrap"><div class="wf-bar" style="width:9.7%; background:#7A1A1A">−$153,96</div></div>
+          <div class="wf-val" style="color:var(--red)">−$153,96</div>
+        </div>
+      </div>
+      <div class="result-row">
+        <div class="result-box" style="background:var(--amber-light)"><div class="result-label">Ganancia final</div><div class="result-val" style="color:var(--amber)">$461,89</div></div>
+        <div class="result-box" style="background:var(--amber-light)"><div class="result-label">Rentabilidad</div><div class="result-val" style="color:var(--amber)">29,18%</div></div>
+        <div class="result-box" style="background:var(--bg)"><div class="result-label">IRAE pagado</div><div class="result-val" style="color:var(--muted)">$153,96</div></div>
+      </div>
+      <div style="background:var(--amber-light); border-radius:var(--radius-sm); padding:10px 14px; margin-bottom:10px; font-size:12px; color:var(--amber); line-height:1.6;">
+        Psicólogo calculado como promedio entre online ($900) y presencial ($1.100) = $1.000. Comisión MP promedio de ambos valores de sesión = $57,78.
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-lbl">Rentabilidad</div>
+        <div class="bar-track"><div class="bar-fill" style="width:77.8%; background:#C9A84C"></div></div>
+        <div class="bar-val" style="color:var(--amber)">29,18%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RANKING ═══ -->
+<div class="plan-section" id="tab-rank">
+  <div class="section-label">Ranking comparativo · todos los planes · con IVA + IRAE + MP reales</div>
+
+  <div class="kpis">
+    <div class="kpi" style="border-left:3px solid var(--blue)">
+      <div class="kpi-label">Mayor ganancia en pesos</div>
+      <div class="kpi-val" style="color:var(--blue)">$465,19</div>
+      <div class="kpi-sub">35% Presencial → 27,66%</div>
+    </div>
+    <div class="kpi" style="border-left:3px solid var(--green)">
+      <div class="kpi-label">Mejor rentabilidad %</div>
+      <div class="kpi-val" style="color:var(--green)">30,03%</div>
+      <div class="kpi-sub">35% Online → $436,77/sesión</div>
+    </div>
+    <div class="kpi" style="border-left:3px solid var(--red)">
+      <div class="kpi-label">Plan menos rentable</div>
+      <div class="kpi-val" style="color:var(--red)">25,45%</div>
+      <div class="kpi-sub">100% Presencial → $385,23/sesión</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Rentabilidad % por plan · de mayor a menor (con IVA + IRAE + MP)</div>
+    <div class="rrow">
+      <div class="rname">35% Online 🏆</div>
+      <div class="rtrack"><div class="rfill" style="width:80%; background:#2D5016">30,03%</div></div>
+      <div class="rpesos">$436,77</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">50% Online</div>
+      <div class="rtrack"><div class="rfill" style="width:76.9%; background:#3D7820">28,87%</div></div>
+      <div class="rpesos">$409,50</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">100% Online</div>
+      <div class="rtrack"><div class="rfill" style="width:75%; background:#5A9030">28,12%</div></div>
+      <div class="rpesos">$368,18</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">Fosmetal único</div>
+      <div class="rtrack"><div class="rfill" style="width:77.8%; background:#A07820">29,18%</div></div>
+      <div class="rpesos">$461,89</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">35% Presencial</div>
+      <div class="rtrack"><div class="rfill" style="width:73.8%; background:#1A3A5C">27,66%</div></div>
+      <div class="rpesos">$465,19</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">50% Presencial</div>
+      <div class="rtrack"><div class="rfill" style="width:70.5%; background:#2A547A">26,45%</div></div>
+      <div class="rpesos">$433,82</div>
+    </div>
+    <div class="rrow">
+      <div class="rname">100% Presencial</div>
+      <div class="rtrack"><div class="rfill" style="width:67.9%; background:#7A1A1A">25,45%</div></div>
+      <div class="rpesos">$385,23</div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h3>Qué cambia cuando incorporás IVA, IRAE y MP reales</h3>
+    <p>Con el modelo completo los márgenes comprimen entre <strong style="color:#EAF3DE">25% y 30%</strong> — varios puntos menos que el análisis anterior que no contemplaba IRAE. El impuesto más pesado es el IRAE: entre $122 y $155 por sesión dependiendo del plan.</p>
+    <p>El <strong style="color:#EAF3DE">35% Online</strong> sigue siendo el mejor en porcentaje (30,03%) porque el paciente cubre más del ingreso total sin que la empresa tenga descuento, generando una base IRAE más alta pero también mayor ingreso neto. El <strong style="color:#EAF3DE">35% Presencial</strong> sigue ganando en pesos absolutos ($465) por el mayor valor de sesión.</p>
+    <p>Los <strong style="color:#EAF3DE">planes 100%</strong> se benefician de no pagar comisión MP (el paciente no paga), pero eso no compensa el menor ingreso total. Siguen siendo los menos rentables en todos los escenarios.</p>
+    <p><strong style="color:#EAF3DE">Fosmetal</strong> con 29,18% se ubica en un rango sólido — mejor que todos los presenciales y comparable con el 50% Online.</p>
+  </div>
+</div>
+
+</div>
+
+<div class="footer">
+  <span>Comisiones MP: promedio real de 563 transacciones del PDF · $1.600→$54 avg · $1.850→$62 avg</span>
+  <span>IVA 10% · IRAE 25% sobre base · Psic online $900 · Psic presencial $1.100</span>
+</div>
+
+<script>
+function showTab(id,el){
+  document.querySelectorAll('.plan-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
